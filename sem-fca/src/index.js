@@ -26,22 +26,54 @@ class SemFCA {
             boxLog("SEM-FCA", "Logging in to Facebook...", "setup");
 
             if (appState) {
-                boxLog("Auth", "Using appState for authentication", "loaded");
-                this.http.setCookies(appState);
+                boxLog("Auth", "Restoring session from appState", "loaded");
+                // Restore cookies from appState
+                if (Array.isArray(appState)) {
+                    for (const cookie of appState) {
+                        if (cookie.key && cookie.value) {
+                            try {
+                                this.http.jar.setCookieSync(`${cookie.key}=${cookie.value}`, "https://www.facebook.com");
+                            } catch (e) {
+                                // continue on cookie errors
+                            }
+                        }
+                    }
+                }
+                // Extract userID from cookies
+                this.userID = this._extractUserIDFromCookies() || "user";
+                boxLog("Auth", `Restored session for user: ${this.userID}`, "loaded");
             } else {
+                if (!email || !password) {
+                    throw new Error("Email and password required when not using appState");
+                }
                 boxLog("Auth", `Attempting login with email: ${email}`, "configuration");
                 const loginForm = { email, pass: password, login: "Log In" };
-                await this.http.post("https://www.facebook.com/login.php", loginForm);
+                const response = await this.http.post("https://www.facebook.com/login.php", loginForm);
+                this.userID = email.split("@")[0];
+                boxLog("Auth", "New session created", "loaded");
             }
 
             this.isLoggedIn = true;
-            this.userID = email.split("@")[0];
             boxLog("SEM-FCA", "Successfully logged in!", "loaded");
             return { success: true, userID: this.userID };
         } catch (error) {
             boxLog("ERROR", error.message, "error");
             throw error;
         }
+    }
+
+    _extractUserIDFromCookies() {
+        try {
+            const cookies = this.http.jar.getCookiesSync(new URL("https://www.facebook.com"));
+            for (const cookie of cookies) {
+                if (cookie.key === "c_user") {
+                    return cookie.value;
+                }
+            }
+        } catch (e) {
+            // ignore
+        }
+        return null;
     }
 
     async logout() {
@@ -61,20 +93,33 @@ class SemFCA {
         if (!this.isLoggedIn) {
             throw new Error("Not logged in");
         }
-        return this.http.getCookies().map(c => ({
-            key: c.key,
-            value: c.value,
-            domain: c.domain,
-            path: c.path,
-            expires: c.expires
-        }));
+        try {
+            const cookies = this.http.jar.getCookiesSync(new URL("https://www.facebook.com"));
+            return cookies.map(c => ({
+                key: c.key,
+                value: c.value,
+                domain: c.domain || ".facebook.com",
+                path: c.path || "/",
+                expires: c.expires
+            }));
+        } catch (e) {
+            return [];
+        }
     }
 
     setAppState(appState) {
         if (!Array.isArray(appState)) {
             throw new Error("appState must be an array");
         }
-        this.http.setCookies(appState.map(c => `${c.key}=${c.value}`).join("; "));
+        for (const cookie of appState) {
+            if (cookie.key && cookie.value) {
+                try {
+                    this.http.jar.setCookieSync(`${cookie.key}=${cookie.value}`, "https://www.facebook.com");
+                } catch (e) {
+                    // continue on errors
+                }
+            }
+        }
     }
 
     async getCurrentUserID() {

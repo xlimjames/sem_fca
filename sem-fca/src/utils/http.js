@@ -57,7 +57,7 @@ class HTTPClient {
 
     getCookies() {
         try {
-            return this.jar.getCookiesSync(new URL("https://facebook.com"));
+            return this.jar.getCookiesSync(new URL("https://www.facebook.com"));
         } catch {
             return [];
         }
@@ -67,17 +67,21 @@ class HTTPClient {
         if (typeof cookies === "string") {
             cookies.split("; ").forEach(cookie => {
                 try {
-                    this.jar.setCookieSync(cookie, "https://facebook.com");
+                    this.jar.setCookieSync(cookie, "https://www.facebook.com");
                 } catch (e) {
-                    // ignore
+                    // ignore cookie errors
                 }
             });
         } else if (Array.isArray(cookies)) {
             cookies.forEach(cookie => {
                 try {
-                    this.jar.setCookieSync(cookie, "https://facebook.com");
+                    if (typeof cookie === "string") {
+                        this.jar.setCookieSync(cookie, "https://www.facebook.com");
+                    } else if (cookie.key && cookie.value) {
+                        this.jar.setCookieSync(`${cookie.key}=${cookie.value}`, "https://www.facebook.com");
+                    }
                 } catch (e) {
-                    // ignore
+                    // ignore cookie errors
                 }
             });
         }
