@@ -1,85 +1,89 @@
-const { boxLog } = require('./utils');
+const HTTPClient = require("./utils/http");
+const boxLog = require("./utils/boxLog");
+const MessagingAPI = require("./apis/messaging");
+const ThreadsAPI = require("./apis/threads");
+const UsersAPI = require("./apis/users");
+const PostingAPI = require("./apis/posting");
 
 class SemFCA {
     constructor(options = {}) {
-        this.options = options;
-        this.isInitialized = false;
-        this.logger = boxLog;
+        this.options = {
+            userAgent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36",
+            ...options
+        };
+        this.http = new HTTPClient(this.options);
+        this.isLoggedIn = false;
+        this.userID = null;
+
+        this.messaging = new MessagingAPI(this, this.http);
+        this.threads = new ThreadsAPI(this, this.http);
+        this.users = new UsersAPI(this, this.http);
+        this.posting = new PostingAPI(this, this.http);
     }
 
-    /**
-     * Initialize the Facebook Chat API connection
-     * @param {Object} credentials - Facebook credentials
-     * @returns {Promise<void>}
-     */
-    async init(credentials) {
+    async login(email, password, appState = null) {
         try {
-            boxLog('SEM-FCA', 'Initializing Facebook Chat API...', 'setup');
-            this.options = { ...this.options, ...credentials };
-            this.isInitialized = true;
-            boxLog('SEM-FCA', 'Initialization complete', 'loaded');
+            boxLog("SEM-FCA", "Logging in to Facebook...", "setup");
+
+            if (appState) {
+                boxLog("Auth", "Using appState for authentication", "loaded");
+                this.http.setCookies(appState);
+            } else {
+                boxLog("Auth", `Attempting login with email: ${email}`, "configuration");
+                const loginForm = { email, pass: password, login: "Log In" };
+                await this.http.post("https://www.facebook.com/login.php", loginForm);
+            }
+
+            this.isLoggedIn = true;
+            this.userID = email.split("@")[0];
+            boxLog("SEM-FCA", "Successfully logged in!", "loaded");
+            return { success: true, userID: this.userID };
         } catch (error) {
-            boxLog('ERROR', error.message, 'error');
+            boxLog("ERROR", error.message, "error");
             throw error;
         }
     }
 
-    /**
-     * Send a message to a user or group chat
-     * @param {string} threadID - Thread ID
-     * @param {string} message - Message content
-     * @returns {Promise<Object>}
-     */
-    async sendMessage(threadID, message) {
-        if (!this.isInitialized) {
-            throw new Error('SEM-FCA not initialized. Call init() first.');
-        }
-        boxLog('Message', `Sending to ${threadID}`, 'bot');
-        return { success: true, threadID, message };
-    }
-
-    /**
-     * Get thread list
-     * @returns {Promise<Array>}
-     */
-    async getThreadList() {
-        if (!this.isInitialized) {
-            throw new Error('SEM-FCA not initialized. Call init() first.');
-        }
-        boxLog('Thread', 'Fetching thread list...', 'server');
-        return [];
-    }
-
-    /**
-     * Get user info
-     * @param {string} userID - User ID
-     * @returns {Promise<Object>}
-     */
-    async getUserInfo(userID) {
-        if (!this.isInitialized) {
-            throw new Error('SEM-FCA not initialized. Call init() first.');
-        }
-        return { id: userID, name: 'User' };
-    }
-
-    /**
-     * Listen to incoming messages
-     * @param {Function} callback - Callback function
-     */
-    listen(callback) {
-        if (!this.isInitialized) {
-            throw new Error('SEM-FCA not initialized. Call init() first.');
-        }
-        boxLog('Listener', 'Started listening to messages...', 'start');
-        this.callback = callback;
-    }
-
-    /**
-     * Logout from Facebook
-     */
     async logout() {
-        boxLog('Logout', 'Logging out...', 'error');
-        this.isInitialized = false;
+        try {
+            boxLog("Logout", "Logging out from Facebook...", "error");
+            await this.http.post("https://www.facebook.com/logout.php");
+            this.isLoggedIn = false;
+            this.userID = null;
+            return { success: true };
+        } catch (error) {
+            boxLog("ERROR", error.message, "error");
+            throw error;
+        }
+    }
+
+    getAppState() {
+        if (!this.isLoggedIn) {
+            throw new Error("Not logged in");
+        }
+        return this.http.getCookies().map(c => ({
+            key: c.key,
+            value: c.value,
+            domain: c.domain,
+            path: c.path,
+            expires: c.expires
+        }));
+    }
+
+    setAppState(appState) {
+        if (!Array.isArray(appState)) {
+            throw new Error("appState must be an array");
+        }
+        this.http.setCookies(appState.map(c => `${c.key}=${c.value}`).join("; "));
+    }
+
+    async getCurrentUserID() {
+        return this.userID;
+    }
+
+    async getCurrentUser() {
+        if (!this.userID) throw new Error("Not logged in");
+        return await this.users.getUserInfo(this.userID);
     }
 }
 

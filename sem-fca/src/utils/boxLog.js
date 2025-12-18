@@ -16,81 +16,40 @@ const colorThemes = {
 function boxLog(title, descriptionOrTheme, themeName) {
     const termWidth = process.stdout.columns || 80;
     const minWidth = 50;
-
     const isTitleOnly = themeName === undefined;
 
     if (isTitleOnly) {
         const titleText = title.toUpperCase();
-        const currentTheme =
-            colorThemes[descriptionOrTheme?.toLowerCase()] ||
-            colorThemes["default"];
-        const gradientTheme = gradient(currentTheme);
-
-        const width = Math.min(
-            Math.max(minWidth, titleText.length + 4),
-            termWidth - 2
-        );
+        const currentTheme = colorThemes[descriptionOrTheme?.toLowerCase()] || colorThemes["default"];
+        const gradientTheme = gradient(...currentTheme);
+        const width = Math.min(Math.max(minWidth, titleText.length + 4), termWidth - 2);
         const paddingLeft = Math.floor((width - titleText.length) / 2);
         const paddingRight = width - titleText.length - paddingLeft;
-
         const topLine = "┌" + "─".repeat(width) + "┐";
         const bottomLine = "└" + "─".repeat(width) + "┘";
-        const middleLine =
-            gradientTheme("│") +
-            " ".repeat(paddingLeft) +
-            chalk.bold(gradientTheme(titleText)) +
-            " ".repeat(paddingRight) +
-            gradientTheme("│");
-
+        const middleLine = gradientTheme("│") + " ".repeat(paddingLeft) + chalk.bold(gradientTheme(titleText)) + " ".repeat(paddingRight) + gradientTheme("│");
         console.log(chalk.bold(gradientTheme(topLine)));
         console.log(middleLine);
         console.log(chalk.bold(gradientTheme(bottomLine)));
     } else {
         const titleText = title;
         const description = descriptionOrTheme;
-        const currentTheme =
-            colorThemes[themeName?.toLowerCase()] || colorThemes["default"];
-        const gradientTheme = gradient(currentTheme);
-
-        const contentWidth = Math.max(
-            titleText.length + 4,
-            description.length + 4
-        );
+        const currentTheme = colorThemes[themeName?.toLowerCase()] || colorThemes["default"];
+        const gradientTheme = gradient(...currentTheme);
+        const contentWidth = Math.max(titleText.length + 4, description.length + 4);
         const width = Math.min(Math.max(minWidth, contentWidth), termWidth - 2);
-
         const titlePaddingLeft = Math.floor((width - titleText.length - 2) / 2);
-        const titlePaddingRight =
-            width - titleText.length - 2 - titlePaddingLeft;
-
+        const titlePaddingRight = width - titleText.length - 2 - titlePaddingLeft;
         const wrappedDescription = [];
-        for (let i = 0; i < description.length; i += width) {
-            wrappedDescription.push(description.slice(i, i + width));
-        }
-
-        const topLine =
-            "┌" +
-            "─".repeat(titlePaddingLeft) +
-            " " +
-            titleText +
-            " " +
-            "─".repeat(titlePaddingRight) +
-            "┐";
+        for (let i = 0; i < description.length; i += width) wrappedDescription.push(description.slice(i, i + width));
+        const topLine = "┌" + "─".repeat(titlePaddingLeft) + " " + titleText + " " + "─".repeat(titlePaddingRight) + "┐";
         const bottomLine = "└" + "─".repeat(width) + "┘";
-
         console.log(chalk.bold(gradientTheme(topLine)));
-
         wrappedDescription.forEach(line => {
             const paddingLeft = Math.floor((width - line.length) / 2);
             const paddingRight = width - line.length - paddingLeft;
-            console.log(
-                gradientTheme("│") +
-                    " ".repeat(paddingLeft) +
-                    chalk.bold.white(line) +
-                    " ".repeat(paddingRight) +
-                    gradientTheme("│")
-            );
+            console.log(gradientTheme("│") + " ".repeat(paddingLeft) + chalk.bold.white(line) + " ".repeat(paddingRight) + gradientTheme("│"));
         });
-
         console.log(chalk.bold(gradientTheme(bottomLine)));
     }
 }
