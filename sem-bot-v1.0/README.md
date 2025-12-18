@@ -13,36 +13,70 @@
 ✅ **Cool Logging** - Beautiful gradient console output  
 ✅ **Config-Driven** - All settings in config.json  
 
-## Installation
+## ⚡ QUICK INSTALLATION
 
-### Step 1: Get AppState from sem-fca
+### Step 1: Get appstate.json from sem-fca
 ```bash
-# Follow sem-fca documentation to get appstate.json
-npm install sem-fca
+unzip sem-fca.zip
+cd sem-fca
+npm install
+node example.js
+# Login with email/password → creates appstate.json
 ```
 
-### Step 2: Setup sem-bot
+### Step 2: Copy appstate.json to sem-bot ROOT FOLDER
+```bash
+# IMPORTANT: Copy to the ROOT of sem-bot-v1.0
+cp sem-fca/appstate.json sem-bot-v1.0/appstate.json
+
+# Verify it's there
+ls sem-bot-v1.0/appstate.json
+```
+
+**YOUR FILE STRUCTURE:**
+```
+sem-bot-v1.0/
+├── appstate.json    ← MUST BE HERE!
+├── index.js
+├── config.json
+├── package.json
+├── commands/
+└── events/
+```
+
+### Step 3: Install & Configure
 ```bash
 cd sem-bot-v1.0
 npm install
 ```
 
-### Step 3: Add AppState
-Copy your `appstate.json` to the sem-bot directory:
-```bash
-cp /path/to/appstate.json ./appstate.json
+Edit `config.json`:
+```json
+{
+  "prefix": "!",
+  "admins": [
+    {
+      "uid": "YOUR_UID_HERE",    ← Change to YOUR Facebook UID
+      "name": "Bot Owner"
+    }
+  ]
+}
 ```
 
-### Step 4: Configure
-Edit `config.json` with your settings:
-- Set your admin UID
-- Change bot name and prefix
-- Configure auto-replies and scheduled messages
-
-### Step 5: Start Bot
+### Step 4: Start Bot
 ```bash
 npm start
 ```
+
+**See it working:**
+```
+╔════════════════════════════╗
+║ Connected: Logged in as [YOUR_UID]
+╚════════════════════════════╝
+✅ Bot is running. Press Ctrl+C to stop.
+```
+
+**For detailed setup, see SETUP.md**
 
 ## Configuration
 
