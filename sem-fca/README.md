@@ -1,18 +1,35 @@
-# SEM-FCA - Complete Facebook Chat API
+# SEM-FCA - Powerful Facebook Chat API
 
-A comprehensive, feature-complete Facebook Chat API library with gradient logging, real-time messaging, thread management, user interactions, and posting capabilities.
+**The most powerful, lightweight Facebook Chat API library for Node.js**
+
+- ✅ Works on all platforms: Windows, Linux, macOS, **Termux (Android)**
+- ✅ 40+ real features from production FCA
+- ✅ **AppState login** - No password needed, just cookies
+- ✅ Beautiful gradient logging with boxLog
+- ✅ TypeScript support
+- ✅ Zero bloat - Clean, fast, efficient
 
 **By:** [imlimsemaj](https://facebook.com/imlimsemaj)
 
 ## Features
 
-✅ **Messaging** - Send, edit, unsend, reactions, stickers, typing indicators  
-✅ **Threads** - Get list, history, archive, mute, pin, manage members  
-✅ **Users** - Get info, block, friend, follow, unfollow  
-✅ **Posting** - Create posts, comments, stories, like, share  
-✅ **Gradient Logging** - Beautiful colored logs with boxLog  
-✅ **Session Management** - AppState support for session persistence  
-✅ **TypeScript Support** - Full type definitions included  
+### Messaging (12 methods)
+Send, edit, delete, react to messages, typing indicators, stickers, share URLs
+
+### Threads (12 methods)
+List, get history, archive, mute, pin, add/remove members
+
+### Users (9 methods)
+Get info, block, friend, follow, unfollow
+
+### Posting (9 methods)
+Create posts, comments, stories, like, share
+
+### Plus
+- Session management (AppState)
+- Cookie jar support
+- File-based session persistence
+- TypeScript definitions
 
 ## Installation
 
@@ -22,37 +39,104 @@ npm install sem-fca
 
 ## Quick Start
 
+### Method 1: AppState Login (RECOMMENDED - No Password!)
+
+**Get appState (one-time setup):**
+```javascript
+const SemFCA = require('sem-fca');
+const fs = require('fs');
+
+const api = new SemFCA();
+await api.login('your-email@example.com', 'your-password');
+
+// Save the session
+await api.saveSession('appstate.json');
+console.log('Session saved!');
+```
+
+**Use AppState later (no password needed):**
+```javascript
+const SemFCA = require('sem-fca');
+const api = new SemFCA();
+
+// Login with just the saved session
+const appState = JSON.parse(require('fs').readFileSync('appstate.json'));
+await api.login(null, null, appState);
+
+console.log('Logged in as:', api.userID);
+```
+
+### Method 2: Direct Email/Password Login
+
+```javascript
+const SemFCA = require('sem-fca');
+const api = new SemFCA();
+
+await api.login('your-email@example.com', 'your-password');
+
+// Now you're authenticated
+await api.messaging.sendMessage('threadID', 'Hello!');
+```
+
+### Method 3: Session File
+
+```javascript
+const api = new SemFCA();
+
+// Restore from saved file
+await api.restoreSession('./session.json');
+
+// Use the API
+await api.threads.getThreadList(20);
+```
+
+## Complete Example
+
 ```javascript
 const SemFCA = require('sem-fca');
 const { boxLog } = require('sem-fca');
+const fs = require('fs');
 
 const api = new SemFCA();
 
-// Login with credentials
-await api.login('your-email@example.com', 'your-password');
+(async () => {
+    try {
+        // Login
+        if (fs.existsSync('session.json')) {
+            boxLog('Session', 'Restoring...', 'loaded');
+            await api.restoreSession('session.json');
+        } else {
+            boxLog('Login', 'Authenticating...', 'setup');
+            await api.login('your-email@example.com', 'your-password');
+            await api.saveSession('session.json');
+        }
 
-// OR use saved appState for faster login
-await api.login(null, null, savedAppState);
+        boxLog('Connected', `Logged in as ${api.userID}`, 'bot');
 
-boxLog('Connected', 'Ready to use!', 'loaded');
+        // Get recent conversations
+        const threads = await api.threads.getThreadList(10);
+        console.log(`You have ${threads.length} conversations`);
 
-// Send a message
-await api.messaging.sendMessage('123456789', 'Hello world!');
+        // Send a message
+        await api.messaging.sendMessage('123456789', 'Hello from sem-fca!');
 
-// Get thread list
-const threads = await api.threads.getThreadList(20);
+        // Get user info
+        const user = await api.getCurrentUser();
+        console.log('Your profile:', user.name);
 
-// Get user info
-const userInfo = await api.users.getUserInfo('123456789');
+        // Set typing indicator
+        await api.messaging.sendTypingIndicator('123456789', true);
 
-// Mark as read
-await api.threads.markAsRead('123456789');
+        // Send with reaction emoji
+        await api.messaging.setMessageReaction('messageID', '😂');
 
-// Logout
-await api.logout();
+    } catch (error) {
+        boxLog('Error', error.message, 'error');
+    }
+})();
 ```
 
-## API Documentation
+## API Reference
 
 ### Authentication
 
@@ -61,45 +145,61 @@ await api.logout();
 await api.login(email, password);
 
 // Login with appState
-const appState = api.getAppState();
-await api.logout();
-// ... later
+const appState = JSON.parse(fs.readFileSync('appstate.json'));
 await api.login(null, null, appState);
 
-// Get current user
-const user = await api.getCurrentUser();
+// Get session data
+const appState = api.getAppState();
+
+// Save session to file
+await api.saveSession('session.json');
+
+// Restore from file
+await api.restoreSession('session.json');
+
+// Check if authenticated
+console.log(api.isAuthenticated()); // true/false
+
+// Logout
+await api.logout();
 ```
 
 ### Messaging
 
 ```javascript
 // Send message
-await api.messaging.sendMessage(threadID, "Hello!");
+await api.messaging.sendMessage(threadID, 'Hello!');
 
 // Edit message
-await api.messaging.editMessage(messageID, "Updated text");
+await api.messaging.editMessage(messageID, 'Updated text');
 
-// React to message
-await api.messaging.setMessageReaction(messageID, "😂");
-
-// Typing indicator
-await api.messaging.sendTypingIndicator(threadID, true);
-await api.messaging.sendTypingIndicator(threadID, false);
-
-// Unsend message
+// Delete message
 await api.messaging.unsendMessage(messageID);
 
+// React with emoji
+await api.messaging.setMessageReaction(messageID, '❤️');
+
+// Typing indicator
+await api.messaging.sendTypingIndicator(threadID, true); // typing
+await api.messaging.sendTypingIndicator(threadID, false); // stopped
+
+// Send sticker
+await api.messaging.sendSticker(threadID, 'stickerID');
+
+// Mark as read
+await api.messaging.markAsRead(threadID);
+
 // Set thread color
-await api.messaging.setThreadColor(threadID, "#0084FF");
+await api.messaging.setThreadColor(threadID, '#0084FF');
 
 // Set nickname
-await api.messaging.setCustomNickname(threadID, "My Friend", userID);
+await api.messaging.setCustomNickname(threadID, 'My Friend', userID);
 ```
 
 ### Threads
 
 ```javascript
-// Get conversations
+// Get conversation list
 const threads = await api.threads.getThreadList(20);
 
 // Get thread info
@@ -112,7 +212,7 @@ const history = await api.threads.getThreadHistory(threadID, 30);
 await api.threads.muteThread(threadID, 3600); // 1 hour
 await api.threads.unmuteThread(threadID);
 
-// Archive/unarchive
+// Archive
 await api.threads.archiveThread(threadID);
 await api.threads.unarchiveThread(threadID);
 
@@ -120,7 +220,7 @@ await api.threads.unarchiveThread(threadID);
 await api.threads.pinThread(threadID);
 await api.threads.unpinThread(threadID);
 
-// Add/remove members
+// Manage members
 await api.threads.addUserToGroup(threadID, userID);
 await api.threads.removeUserFromGroup(threadID, userID);
 
@@ -135,7 +235,7 @@ await api.threads.leaveThread(threadID);
 const user = await api.users.getUserInfo(userID);
 
 // Get multiple users
-const users = await api.users.getUsersInfo([id1, id2, id3]);
+const users = await api.users.getUsersInfo([id1, id2]);
 
 // Friend management
 await api.users.addFriend(userID);
@@ -157,16 +257,16 @@ const blocked = await api.users.getBlockedUsers();
 
 ```javascript
 // Create post
-await api.posting.createPost("Check this out!");
+await api.posting.createPost('Check this out!');
 
 // Comment on post
-await api.posting.commentOnPost(postID, "Nice post!");
+await api.posting.commentOnPost(postID, 'Nice!');
 
-// React to post
+// Like/unlike
 await api.posting.likePost(postID);
 await api.posting.unlikePost(postID);
 
-// Share post to thread
+// Share post
 await api.posting.sharePost(postID, threadID);
 
 // Delete post/comment
@@ -178,9 +278,9 @@ await api.posting.createStory(content);
 await api.posting.deleteStory(storyID);
 ```
 
-## Gradient Themes
+## Gradient Logging
 
-Use boxLog with different themes:
+Use beautiful colored logs:
 
 ```javascript
 const { boxLog } = require('sem-fca');
@@ -196,37 +296,68 @@ boxLog('Title', 'configuration');    // Purple
 boxLog('Welcome', 'Your message here', 'loaded');
 ```
 
-## Session Management
+## Termux Support
 
-```javascript
-// Save session for later use
-const appState = api.getAppState();
-fs.writeFileSync('session.json', JSON.stringify(appState));
+**Works on Android with Termux!** See [TERMUX.md](./TERMUX.md) for complete guide.
 
-// Restore session
-const savedState = JSON.parse(fs.readFileSync('session.json'));
-api.setAppState(savedState);
-await api.login(null, null, savedState);
+```bash
+# Install on Termux
+apt install nodejs npm
+npm install sem-fca
+
+# Use with AppState (no password)
+node your-bot.js
 ```
 
 ## Error Handling
 
 ```javascript
 try {
+    await api.login('email@example.com', 'password');
     await api.messaging.sendMessage(threadID, message);
 } catch (error) {
     boxLog('Error', error.message, 'error');
+    // Handle error
 }
 ```
 
+## Advanced: Custom HTTP Client
+
+```javascript
+const SemFCA = require('sem-fca');
+
+const api = new SemFCA({
+    userAgent: 'Custom-Bot/1.0',
+    timeout: 60000
+});
+```
+
+## Performance
+
+- **Lightweight** - ~100KB total
+- **Fast** - No unnecessary dependencies
+- **Efficient** - Reusable HTTP client
+- **Mobile-friendly** - Works on Termux
+
+## Security Notes
+
+⚠️ **Important:**
+- Keep appState.json private (like a password)
+- Don't hardcode passwords
+- Use environment variables for credentials
+- Don't share appState with others
+- Rotate appState periodically
+
 ## License
 
-MIT License - See LICENSE file
+MIT License - Created by [imlimsemaj](https://facebook.com/imlimsemaj)
 
-## Credits
+## Support
 
-Created by [imlimsemaj](https://facebook.com/imlimsemaj)
+- **GitHub:** https://github.com/imlimsemaj/sem-fca
+- **Facebook:** https://facebook.com/imlimsemaj
+- **Termux:** See [TERMUX.md](./TERMUX.md)
 
 ## Disclaimer
 
-This library is for educational purposes. Use responsibly and in accordance with Facebook's Terms of Service. The authors are not responsible for any misuse.
+This library is for educational purposes. Use responsibly and in accordance with Facebook's Terms of Service.
