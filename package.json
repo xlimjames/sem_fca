@@ -53,5 +53,8 @@
   "devDependencies": {},
   "engines": {
     "node": ">=14.x"
-  }
+  },
+  {
+  "license": "MIT"
+}
 }
