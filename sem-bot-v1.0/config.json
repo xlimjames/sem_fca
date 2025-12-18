@@ -1,0 +1,31 @@
+{
+  "prefix": "!",
+  "botName": "SEM-BOT v1.0",
+  "botVersion": "1.0.0",
+  "admins": [
+    {
+      "uid": "YOUR_UID_HERE",
+      "name": "Bot Owner"
+    }
+  ],
+  "autoReplyMessages": ["hi", "hello"],
+  "autoReplyText": "Hello! I'm SEM-BOT v1.0 🤖. Type !help to see my commands!",
+  "scheduledMessages": {
+    "enabled": true,
+    "messages": [
+      {
+        "time": "06:00",
+        "text": "Good morning everyone! 🌅 Have a productive day!",
+        "threadIDs": []
+      }
+    ]
+  },
+  "cookieRefresh": {
+    "enabled": true,
+    "interval": 3600000
+  },
+  "logging": {
+    "theme": "bot",
+    "verbose": true
+  }
+}
